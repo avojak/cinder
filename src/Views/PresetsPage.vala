@@ -5,6 +5,8 @@
 
 public class Cinder.PresetsPage : Adw.Bin {
 
+    private Gee.List<Cinder.PresetCard> preset_cards = new Gee.ArrayList<Cinder.PresetCard> ();
+
     public PresetsPage () {
         Object (
             hexpand: true,
@@ -34,7 +36,9 @@ public class Cinder.PresetsPage : Adw.Bin {
 
         var add_button = new Gtk.Button.from_icon_name ("list-add-symbolic") {
             halign = Gtk.Align.CENTER,
-            valign = Gtk.Align.CENTER
+            valign = Gtk.Align.CENTER,
+            tooltip_text = _("Add Preset"),
+            action_name = "win.add-preset"
         };
         add_button.add_css_class ("circular");
         add_button.add_css_class ("image-button");
@@ -55,7 +59,9 @@ public class Cinder.PresetsPage : Adw.Bin {
 
         flow_box.append (new Cinder.PresetCard (_("Off"), 0));
         foreach (var entry in parse_temperature_presets ().entries) {
-            flow_box.append (new Cinder.PresetCard (entry.key, entry.value));
+            var card = new Cinder.PresetCard (entry.key, entry.value);
+            preset_cards.add (card);
+            flow_box.append (card);
         }
         flow_box.append (add_button);
 
@@ -89,6 +95,12 @@ public class Cinder.PresetsPage : Adw.Bin {
             sb.append_printf ("%s:%i,", entry.key, entry.value);
         }
         Cinder.Application.settings.temperature_presets = sb.str.substring (0, sb.str.length);
+    }
+
+    public void temperature_unit_changed () {
+        foreach (var card in preset_cards) {
+            card.temperature_unit_changed ();
+        }
     }
 
     public signal void preset_selected (int temperature);

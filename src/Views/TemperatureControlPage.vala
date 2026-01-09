@@ -12,6 +12,8 @@ public class Cinder.TemperatureControlPage : Gtk.Box {
     private Gtk.Label empty_label;
     private Gtk.Label units_label;
 
+    private int current_temperature;
+
     public TemperatureControlPage () {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
@@ -58,9 +60,27 @@ public class Cinder.TemperatureControlPage : Gtk.Box {
         //  set_current_temperature (null);
         //  temperature_label.label = _("Empty");
         stack.set_visible_child_name ("empty");
+
+        temperature_control.value_changed.connect ((temperature) => {
+            target_temperature_changed (temperature);
+        });
     }
 
     public void set_current_temperature (int temperature) {
+        current_temperature = temperature;
+        update_current_temperature_label ();
+    }
+
+    public void temperature_unit_changed () {
+        update_current_temperature_label ();
+        temperature_control.update_temperature_label ();
+    }
+
+    public void update_current_temperature_label () {
+        int temperature = current_temperature;
+        if (Cinder.Application.settings.temperature_unit == Cinder.EmberMug.TemperatureUnit.FAHRENHEIT) {
+            temperature = Cinder.Utils.celsius_to_fahrenheit (current_temperature);
+        }
         temperature_label.label = "%i°".printf (temperature);
     }
 
@@ -88,5 +108,7 @@ public class Cinder.TemperatureControlPage : Gtk.Box {
     //  public void mug_not_empty () {
     //      show_controls ();
     //  }
+
+    public signal void target_temperature_changed (int temperature);
 
 }

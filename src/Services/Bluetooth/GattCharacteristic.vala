@@ -12,9 +12,9 @@ public interface Cinder.Bluetooth.GattCharacteristic : GLib.Object {
 
     public abstract uint8[] value { owned get; }
     public abstract string[] flags { owned get; }
-    public abstract bool notify_acquired { owned get; }
-    public abstract bool notifying { owned get; }
-    public abstract bool write_acquired { owned get; }
+    public abstract bool notify_acquired { get; }
+    public abstract bool notifying { get; }
+    public abstract bool write_acquired { get; }
     public abstract GLib.ObjectPath service { owned get; }
     public abstract string UUID { owned get; }
 }

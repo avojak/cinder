@@ -1,4 +1,4 @@
-FROM fedora:39
+FROM fedora:40
 
 ARG USERNAME=avojak
 ARG USER_UID=1000

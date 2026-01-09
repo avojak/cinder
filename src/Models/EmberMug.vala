@@ -440,6 +440,17 @@ public class Cinder.EmberMug : GLib.Object {
         return true;
     }
 
+    //  public void bond () {
+    //      Cinder.Bluetooth.GattCharacteristic? characteristic = lookup_characteristic (Cinder.EmberMug.Characteristic.DSK);
+    //      if (characteristic == null) {
+    //          return;
+    //      }
+    //      debug ("Attempting to bond to device");
+    //      write_async.begin (characteristic, data, (obj, res) => {
+    //          write_async.end (res);
+    //      });
+    //  }
+
     public void read_mug_name () {
         Cinder.Bluetooth.GattCharacteristic? characteristic = lookup_characteristic (Cinder.EmberMug.Characteristic.MUG_NAME);
         if (characteristic == null) {
@@ -490,6 +501,10 @@ public class Cinder.EmberMug : GLib.Object {
     }
 
     public void write_target_temperature (int temperature) {
+        if (temperature == target_temperature) {
+            debug ("Target temperature already set to %i", temperature);
+            return;
+        }
         Cinder.Bluetooth.GattCharacteristic? characteristic = lookup_characteristic (Cinder.EmberMug.Characteristic.TARGET_TEMPERATURE);
         if (characteristic == null) {
             return;
@@ -767,15 +782,16 @@ public class Cinder.EmberMug : GLib.Object {
         try {
             characteristic.write_value (buffer, new GLib.HashTable<string, GLib.Variant> (str_hash, str_equal));
         } catch (GLib.Error e) {
-            // TODO: This is reached, for example, when a write is not permitted because the mug has not
-            //       been setup via the official app.
+            if (e.message.contains ("org.bluez.Error.NotPermitted")) {
+                write_error (_("Not permitted. Has the mug been setup in the official app?"));
+            }
             warning (e.message);
         }
     }
 
     private async void write_async (Cinder.Bluetooth.GattCharacteristic characteristic, uint8[] data) {
         GLib.SourceFunc callback = write_async.callback;        
-        var value = data;
+        var value = data; // Grab a local reference to the data so it doesn't go out of scope before thread execution
         new GLib.Thread<void> ("write-%s".printf (characteristic.UUID), () => {
             write (characteristic, value);
             Idle.add ((owned) callback);
@@ -805,5 +821,7 @@ public class Cinder.EmberMug : GLib.Object {
     public signal void mug_name_changed (string name);
 
     public signal void firmware_info_changed (Cinder.EmberMug.FirmwareInfo firmware_info);
+
+    public signal void write_error (string message);
 
 }

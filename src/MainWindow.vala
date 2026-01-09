@@ -9,10 +9,13 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
     private Adw.OverlaySplitView overlay_split_view;
     private Cinder.WelcomeView welcome_view;
     private Cinder.DeviceControlView device_control_view;
+    private Adw.ToastOverlay toast_overlay;
 
     private unowned Cinder.EmberMug? current_device;
     private Gtk.Revealer battery_revealer;
     private Gtk.Image battery_indicator;
+    private Gtk.Revealer heater_revealer;
+    private Gtk.Image heater_indicator;
 
     public MainWindow (Gtk.Application application) {
         Object (
@@ -22,7 +25,9 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
             height_request: 360
         );
         add_action_entries ({
-            { "led-color", on_led_color_button_clicked }
+            { "led-color", on_led_color_button_clicked },
+            { "add-preset", on_add_preset_button_clicked },
+            { "temperature-unit", on_temperature_unit_changed, "i", ((int) Cinder.Application.settings.temperature_unit).to_string (), null}
         }, this);
     }
 
@@ -31,8 +36,14 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
             add_css_class("devel");
         }
 
+        Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_LIGHT;
+
+        var temperature_unit_menu = new GLib.Menu ();
+        temperature_unit_menu.append_item (create_temperature_unit_menu_item (Cinder.EmberMug.TemperatureUnit.CELSIUS));
+        temperature_unit_menu.append_item (create_temperature_unit_menu_item (Cinder.EmberMug.TemperatureUnit.FAHRENHEIT));
+
         var device_menu = new GLib.Menu ();
-        device_menu.append (_("Temperature Unit"), null);
+        device_menu.append_submenu (_("Temperature Unit"), temperature_unit_menu);
         device_menu.append (_("Select LED Light Color…"), "win.led-color");
         //  var led_color_menu_item = new GLib.MenuItem ("LED Light Color", null);
         //  led_color_menu_item.set_icon (GLib.Icon.new_for_string ("circle-filled-symbolic"));
@@ -60,6 +71,13 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
             transition_type = Gtk.RevealerTransitionType.SLIDE_RIGHT
         };
 
+        heater_indicator = new Gtk.Image.from_icon_name ("thermometer-symbolic");
+        heater_revealer = new Gtk.Revealer () {
+            child = heater_indicator,
+            reveal_child = false,
+            transition_type = Gtk.RevealerTransitionType.SLIDE_RIGHT
+        };
+
         var toggle_sidebar_button = new Gtk.ToggleButton () {
             icon_name = "sidebar-show-symbolic",
             tooltip_text = _("Toggle Device List")
@@ -70,18 +88,23 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
         };
         header_bar.pack_start (toggle_sidebar_button);
         header_bar.pack_start (battery_revealer);
+        header_bar.pack_start (heater_revealer);
         header_bar.pack_end (menu_button);
 
         device_control_view = new Cinder.DeviceControlView ();
-        device_control_view.preset_selected.connect ((temperature) => {
+        device_control_view.target_temperature_changed.connect ((temperature) => {
             if (current_device == null) {
                 return;
             }
             current_device.write_target_temperature (temperature);
         });
 
+        toast_overlay = new Adw.ToastOverlay () {
+            child = device_control_view
+        };
+
         var toolbar_view = new Adw.ToolbarView () {
-            content = device_control_view
+            content = toast_overlay
         };
         toolbar_view.add_top_bar (header_bar);
 
@@ -92,6 +115,7 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
             show_sidebar = false,
             content = toolbar_view
         };
+        //  overlay_split_view.add_css_class ("grey-gradient-1");
         overlay_split_view.bind_property ("show_sidebar", toggle_sidebar_button, "active", GLib.BindingFlags.SYNC_CREATE | GLib.BindingFlags.BIDIRECTIONAL);
 
         var navigation_view = new Adw.NavigationView ();
@@ -118,6 +142,12 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
 
     }
 
+    private GLib.MenuItem create_temperature_unit_menu_item (Cinder.EmberMug.TemperatureUnit unit) {
+        var item = new GLib.MenuItem (unit.to_string (), null);
+        item.set_action_and_target ("win.temperature-unit", "i", unit);
+        return item;
+    }
+
     public void device_found (Cinder.EmberMug device) {
         welcome_view.device_found (device);
         device.notify["connected"].connect (() => {
@@ -130,12 +160,12 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
         }
     }
 
-    public void device_removed (Cinder.EmberMug device) {
-        welcome_view.device_removed (device);
-        if (device == current_device) {
-            on_device_disconnected ();
-        }
-    }
+    //  public void device_removed (Cinder.EmberMug device) {
+    //      welcome_view.device_removed (device);
+    //      if (device == current_device) {
+    //          on_device_disconnected ();
+    //      }
+    //  }
 
     public void device_disconnected (Cinder.EmberMug device) {
         //  welcome_view.device_removed (device);
@@ -245,11 +275,13 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
         device.device_not_charging.connect (on_device_not_charging);
         
         device.current_temperature_changed.connect (device_control_view.set_current_temperature);
+        device.current_temperature_changed.connect (update_background_gradient);
         device.target_temperature_changed.connect ((temperature) => {
-            if (device.liquid_level == Cinder.EmberMug.LiquidLevel.EMPTY) {
-                return;
-            }
+            //  if (device.liquid_level == Cinder.EmberMug.LiquidLevel.EMPTY) {
+            //      return;
+            //  }
             //  device_control_view.show_temperature_controls ();
+            device_control_view.set_target_temperature (temperature);
         });
         device.temperature_unit_changed.connect ((unit) => {
             // TODO
@@ -263,6 +295,8 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
             }
         });
         device.liquid_state_changed.connect ((liquid_state) => {
+            update_heater_indicator (liquid_state);
+            update_background_gradient ();
             switch (liquid_state) {
                 case Cinder.EmberMug.LiquidState.STABLE_TEMPERATURE:
                     on_target_temperature_reached ();
@@ -271,6 +305,10 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
                     warning ("Unahndled liquid state: %s", liquid_state.to_string ());
                     break;
             }
+        });
+
+        device.write_error.connect ((message) => {
+            toast_overlay.add_toast (new Adw.Toast (message));
         });
 
         // Read initial status
@@ -322,6 +360,54 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
         }
     }
 
+    private void update_heater_indicator (Cinder.EmberMug.LiquidState liquid_state) {
+        switch (liquid_state) {
+            case EMPTY:
+                heater_revealer.sensitive = false;
+                heater_indicator.tooltip_text = _("Heater Off");
+                break;
+            case FILLING:
+                break;
+            case COOLING:
+                heater_revealer.sensitive = false;
+                heater_indicator.tooltip_text = _("Cooling…");
+                break;
+            case HEATING:
+                heater_revealer.sensitive = true;
+                heater_indicator.tooltip_text = _("Heating…");
+                break;
+            case STABLE_TEMPERATURE:
+                heater_revealer.sensitive = true;
+                heater_indicator.tooltip_text = _("Keeping Warm");
+                break;
+            default:
+                break;
+        }
+        if (!heater_revealer.child_revealed) {
+            heater_revealer.set_reveal_child (true);
+        }
+    }
+
+    private void update_background_gradient () {
+        if (current_device.liquid_state == null) {
+            return;
+        }
+        switch (current_device.liquid_state) {
+            case EMPTY:
+                //  overlay_split_view.remove_css_class ("orange-gradient-1");
+                //  overlay_split_view.remove_css_class ("orange-gradient-2");
+                //  overlay_split_view.remove_css_class ("grey-gradient-2");
+                //  overlay_split_view.add_css_class ("grey-gradient-1");
+                break;
+            default:
+                //  overlay_split_view.remove_css_class ("orange-gradient-2");
+                //  overlay_split_view.remove_css_class ("grey-gradient-1");
+                //  overlay_split_view.remove_css_class ("grey-gradient-2");
+                //  overlay_split_view.add_css_class ("orange-gradient-1");
+                break;
+        }
+    }
+
     private void on_device_charging () {
         if (battery_indicator.icon_name.contains ("charging")) {
             return;
@@ -357,6 +443,38 @@ public class Cinder.MainWindow : Adw.ApplicationWindow {
         //          warning (e.message);
         //      }
         //  });
+    }
+
+    private void on_add_preset_button_clicked () {
+        var dialog = new Cinder.AddPresetDialog (this);
+        //  dialog.color_selected.connect ((color) => {
+        //      debug (color.to_string ());
+        //  });
+        dialog.present ();
+    }
+
+    private void on_temperature_unit_changed (GLib.SimpleAction action, GLib.Variant? parameter) {
+        var value = parameter.get_int32 ();
+        action.set_state (new GLib.Variant.int32 (value));
+        Cinder.Application.settings.temperature_unit = (Cinder.EmberMug.TemperatureUnit) value;
+        device_control_view.set_temperature_unit ((Cinder.EmberMug.TemperatureUnit) value);
+        //  if (current_device == null) {
+        //      return;
+        //  }
+        //  if (current_device.target_temperature != null) {
+        //      if (unit == Cinder.EmberMug.TemperatureUnit.CELSIUS) {
+        //          device_control_view.set_target_temperature (current_device.target_temperature);
+        //      } else {
+        //          device_control_view.set_target_temperature (Cinder.Utils.celsius_to_fahrenheit (current_device.target_temperature));
+        //      }
+        //  }
+        //  if (current_device.current_temperature != null) {
+        //      if (unit == Cinder.EmberMug.TemperatureUnit.CELSIUS) {
+        //          device_control_view.set_current_temperature (current_device.current_temperature);
+        //      } else {
+        //          device_control_view.set_current_temperature (Cinder.Utils.celsius_to_fahrenheit (current_device.current_temperature));
+        //      }
+        //  }
     }
 
     private void on_target_temperature_reached () {

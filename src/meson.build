@@ -34,6 +34,7 @@ cinder_files = files(
     'Views' / 'PresetsPage.vala',
     'Views' / 'TemperatureControlPage.vala',
     'Views' / 'WelcomeView.vala',
+    'Widgets' / 'AddPresetDialog.vala',
     'Widgets' / 'ColorChooserDialog.vala',
     'Widgets' / 'EmberDeviceRow.vala',
     'Widgets' / 'HsvColorChooser.vala',
@@ -57,7 +58,7 @@ executable(
         dependency('gtk4', version: '>= 4.11.3'),
         dependency('gee-0.8'),
         dependency('libevdev'),
-        dependency('libadwaita-1', version: '>= 1.4.alpha'),
+        dependency('libadwaita-1', version: '>= 1.5'),
         meson.get_compiler('vala').find_library('linux'),
         meson.get_compiler('vala').find_library('posix'),
         meson.get_compiler('c').find_library('m')

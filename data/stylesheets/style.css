@@ -4,28 +4,44 @@
  */
 
 .temperature-label {
-    font-size: 128px;
+  font-size: 128px;
 }
 
 scale.hsv-scale trough {
-    background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
-    min-width: 20px;
-    min-height: 20px;
-    border-radius: 20px;
+  background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 20px;
 }
-  
+
 scale.hsv-scale highlight {
-    opacity: 0;
+  opacity: 0;
 }
-  
+
 scale.hsv-scale slider {
-    min-height: 20px;
-    min-width: 20px;
-    opacity: 0.75;
-    margin-left: 0px;
-    margin-right: 0px;
+  min-height: 20px;
+  min-width: 20px;
+  opacity: 0.75;
+  margin-left: 0px;
+  margin-right: 0px;
 }
 
 .preset-temperature {
-    font-size: 32px;
-  }
+  font-size: 32px;
+}
+
+.orange-gradient-1 {
+  background: linear-gradient(#ffbe6f, #ffa348); /* Orange 1->2 */
+}
+
+.orange-gradient-2 {
+  background: linear-gradient(#ffa348, #ff7800); /* Orange 2->3 */
+}
+
+.grey-gradient-1 {
+  background: linear-gradient(#f6f5f4, #deddda); /* Light 2->3 */
+}
+
+.grey-gradient-2 {
+  background: linear-gradient(#deddda, #c0bfbc); /* Light 3->4 */
+}

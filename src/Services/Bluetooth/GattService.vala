@@ -7,7 +7,7 @@
 public interface Cinder.Bluetooth.GattService : GLib.Object {
 
     public abstract GLib.ObjectPath[] includes { owned get; }
-    public abstract bool primary { owned get; }
+    public abstract bool primary { get; }
     public abstract GLib.ObjectPath device { owned get; }
     public abstract string UUID { owned get; }
 

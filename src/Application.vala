@@ -69,9 +69,10 @@
         //  manager.device_removed.connect ((device) => {
         //      main_window.device_removed (device);
         //  });
-        //  manager.device_disconnected.connect ((device) => {
-        //      main_window.device_disconnected (device);
-        //  });
+        device_manager.device_disconnected.connect ((device) => {
+            main_window.device_disconnected (device);
+        });
+        device_manager.start ();
     }
 
     public override void startup () {

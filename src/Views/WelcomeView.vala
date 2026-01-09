@@ -23,9 +23,9 @@ public class Cinder.WelcomeView : Adw.Bin {
         };
 
         var status_page = new Adw.StatusPage () {
-            title = _("Welcome to %s").printf (APP_NAME),
+            title = _("No mug connected"),
             description = _("Place your Ember Mug into Pairing Mode and select it below."),
-            icon_name = APP_ID,
+            icon_name = "cafe-symbolic", // APP_ID,
             child = clamp
         };
 

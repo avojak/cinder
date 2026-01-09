@@ -6,6 +6,7 @@
 public class Cinder.DeviceControlView : Adw.Bin {
 
     private Cinder.TemperatureControlPage temperature_control_page;
+    private Cinder.PresetsPage presets_page;
 
     construct {
         var carousel = new Adw.Carousel () {
@@ -23,9 +24,12 @@ public class Cinder.DeviceControlView : Adw.Bin {
         };
 
         temperature_control_page = new Cinder.TemperatureControlPage ();
-        var presets_page = new Cinder.PresetsPage ();
+        temperature_control_page.target_temperature_changed.connect ((temperature) => {
+            target_temperature_changed (temperature);
+        });
+        presets_page = new Cinder.PresetsPage ();
         presets_page.preset_selected.connect ((temperature) => {
-            preset_selected (temperature);
+            target_temperature_changed (temperature);
             temperature_control_page.set_target_temperature (temperature);
         });
 
@@ -43,6 +47,16 @@ public class Cinder.DeviceControlView : Adw.Bin {
         temperature_control_page.set_current_temperature (temperature);
     }
 
+    public void set_target_temperature (int temperature) {
+        temperature_control_page.set_target_temperature (temperature);
+    }
+
+    public void set_temperature_unit (Cinder.EmberMug.TemperatureUnit unit) {
+        //  temperature_control_page.set_temperature_unit (unit);
+        temperature_control_page.temperature_unit_changed ();
+        presets_page.temperature_unit_changed ();
+    }
+
     public void device_empty () {
         temperature_control_page.device_empty ();
     }
@@ -51,6 +65,6 @@ public class Cinder.DeviceControlView : Adw.Bin {
         temperature_control_page.device_not_empty ();
     }
 
-    public signal void preset_selected (int temperature);
+    public signal void target_temperature_changed (int temperature);
 
 }

@@ -39,12 +39,12 @@ public class Cinder.Bluetooth.EmberDeviceManager : GLib.Object {
 
         characteristics = new Gee.ConcurrentList<Cinder.Bluetooth.GattCharacteristic> (); 
 
-        create_manager.begin ();
+        //  create_manager.begin ();
     }
 
-    //  public void start () {
-        //  create_manager.begin ();
-    //  }
+    public void start () {
+        create_manager.begin ();
+    }
 
     private async void create_manager () {
         try {
@@ -118,10 +118,10 @@ public class Cinder.Bluetooth.EmberDeviceManager : GLib.Object {
                 return get_gatt_characteristic_proxy_type ();
             case "org.bluez.GattDescriptor1":
                 return get_gatt_descriptor_proxy_type ();
-            //  case "org.bluez.AdvertisementMonitor1":
-            //      return get_advertisement_monitor_proxy_type ();
-            //  case "org.bluez.AdvertisementMonitorManager1":
-            //      return get_advertisement_monitor_manager_proxy_type ();
+            case "org.bluez.AdvertisementMonitor1":
+                return get_advertisement_monitor_proxy_type ();
+            case "org.bluez.AdvertisementMonitorManager1":
+                return get_advertisement_monitor_manager_proxy_type ();
             default:
                 return typeof (GLib.DBusProxy);
         }
@@ -130,18 +130,39 @@ public class Cinder.Bluetooth.EmberDeviceManager : GLib.Object {
     private void on_interface_added (GLib.DBusObject object, GLib.DBusInterface iface) {
         if (iface is Cinder.Bluetooth.Device) {
             unowned Cinder.Bluetooth.Device device = (Cinder.Bluetooth.Device) iface;
-            if (device.manufacturer_data == null) {
-                return;
-            }
-            if (!device.manufacturer_data.contains (EMBER_BLE_SIG_ID)) {
-                return;
-            }
-            if (device.advertising_data != null) {
-                foreach (var key in device.advertising_data.get_keys ()) {
-                    debug (key.to_string ());
+            //  debug (device.alias);
+            //  if (device.UUIDs != null) {
+            //      foreach (var uuid in device.UUIDs) {
+            //          debug ("\t%s".printf (uuid));
+            //      }
+            //  }
+            //  if (device.manufacturer_data != null) {
+            //      foreach (var key in device.manufacturer_data.get_keys ()) {
+            //          debug (key.to_string ());
+            //      }
+            //  }
+            //  if (device.manufacturer_data == null) {
+            //      debug ("\tDevice has no manufacturer data");
+            //      return;
+            //  }
+            //  if (!device.manufacturer_data.contains (EMBER_BLE_SIG_ID)) {
+            //      debug ("\tDevice does not contain Ember BLE SIG ID");
+            //      return;
+            //  }
+            //  if (device.advertising_data != null) {
+            //      foreach (var key in device.advertising_data.get_keys ()) {
+            //          debug (key.to_string ());
+            //      }
+            //  }
+            foreach (var entry in known_mugs.entries) {
+                if (entry.key.address == device.address) {
+                    return;
                 }
             }
-            debug ("Ember found: %s [paired = %s] [connected = %s] [address = %s]".printf (
+            if (!is_ember_device (device)) {
+                return;
+            }
+            debug ("\tEmber found: %s [paired = %s] [connected = %s] [address = %s]".printf (
                 device.alias,
                 device.paired.to_string (),
                 device.connected.to_string (), 
@@ -162,13 +183,13 @@ public class Cinder.Bluetooth.EmberDeviceManager : GLib.Object {
                     debug ("%s [address = %s] connected = %s".printf (device.alias, device.address, device.connected.to_string ()));
                     mug.connected = device.connected;
                     //  check_global_state ();
-                    //  if (device.connected) {
-                    //      //  device_connected (device);
-                    //      mug.connected ();
-                    //  } else {
-                    //      //  device_disconnected (device);
-                    //      mug.disconnected ();
-                    //  }
+                    if (device.connected) {
+                        //  device_connected (device);
+                        //  mug.connected ();
+                    } else {
+                        device_disconnected (mug);
+                        //  mug.disconnected ();
+                    }
                 }
 
                 var paired = changed.lookup_value ("Paired", GLib.VariantType.BOOLEAN);
@@ -232,6 +253,29 @@ public class Cinder.Bluetooth.EmberDeviceManager : GLib.Object {
         } else if (iface is Cinder.Bluetooth.AdvertisementMonitorManager) {
             debug ("monitor manager");
         }
+    }
+
+    private bool is_ember_device (Cinder.Bluetooth.Device device) {
+        // First, check for manufacturer data and attempt to verify the BLE SIG ID
+        if (device.manufacturer_data != null && device.manufacturer_data.contains (EMBER_BLE_SIG_ID)) {
+            debug ("Device contains Ember BLE SIG ID in manufacturer data");
+            return true;
+        }
+        // Next, check if the device contains the Ember service UUID
+        if (device.UUIDs != null) {
+            foreach (var uuid in device.UUIDs) {
+                if (uuid == EMBER_SERVICE_UUID) {
+                    debug ("Device contains Ember service UUID");
+                    return true;
+                }
+            }
+        }
+        // As a last resort, just try checking the name...
+        if (device.alias.has_prefix ("Ember")) {
+            debug ("Device name has \"Ember\" prefix");
+            return true;
+        }
+        return false;
     }
 
     private void on_interface_removed (GLib.DBusObject object, GLib.DBusInterface iface) {
@@ -377,6 +421,6 @@ public class Cinder.Bluetooth.EmberDeviceManager : GLib.Object {
     //  public signal void descriptor_removed(Cinder.Bluetooth.GattDescriptor descriptor);
 
     //  public signal void device_connected (Cinder.Bluetooth.Device device);
-    //  public signal void device_disconnected (Cinder.Bluetooth.Device device);
+    public signal void device_disconnected (Cinder.EmberMug mug);
 
 }

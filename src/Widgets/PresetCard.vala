@@ -8,6 +8,8 @@ public class Cinder.PresetCard : Gtk.FlowBoxChild {
     public string title { get; construct; }
     public int temperature { get; construct; }
 
+    private Gtk.Label temperature_label;
+
     public PresetCard (string title, int temperature) {
         Object (
             title: title,
@@ -26,16 +28,16 @@ public class Cinder.PresetCard : Gtk.FlowBoxChild {
         };
         title_label.add_css_class ("title-4");
 
-        Gtk.Label temperature_label;
         if (temperature == 0) {
             temperature_label = new Gtk.Label (title);
         }
         else {
-            temperature_label = new Gtk.Label ("%i°".printf (temperature)) {
+            temperature_label = new Gtk.Label (null) {
                 margin_bottom = 4,
                 margin_start = 8,
                 margin_end = 8
             };
+            update_temperature_label ();
         }
         temperature_label.add_css_class ("preset-temperature");
 
@@ -48,6 +50,18 @@ public class Cinder.PresetCard : Gtk.FlowBoxChild {
     
             child = box;
         }
+    }
+
+    public void temperature_unit_changed () {
+        update_temperature_label ();
+    }
+
+    private void update_temperature_label () {
+        int value = temperature;
+        if (Cinder.Application.settings.temperature_unit == Cinder.EmberMug.TemperatureUnit.FAHRENHEIT) {
+            value = Cinder.Utils.celsius_to_fahrenheit (temperature);
+        }
+        temperature_label.label = "%i°".printf (value);
     }
 
 }
